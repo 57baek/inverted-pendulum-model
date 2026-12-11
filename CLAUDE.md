@@ -8,9 +8,10 @@ Portfolio repo for robotics simulation and modeling internships. The system is a
 
 ## Who writes what
 
-- The owner writes ALL physics, math, dynamics, control and analysis code himself.
-- Claude may review code, explain, find bugs, suggest tests, and write boilerplate (CI, config, plotting helpers) only when asked.
-- Claude must not write model or analysis code unless explicitly asked for that specific file.
+- Claude may write code when the owner asks for it, including model and analysis code.
+- The owner reads every file line by line and must be able to rebuild the core
+  functions (dynamics, RK4, linearization, covariance, controllers) from a blank file.
+- When Claude writes core physics or math, explain the equations behind each function.
 
 ## Layout rules
 
