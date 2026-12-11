@@ -1,0 +1,13 @@
+name: inverted-pendulum
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - matplotlib
+  - mujoco
+  - pillow
+  - pytest
+  - ipykernel
+  - pip
