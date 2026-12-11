@@ -7,3 +7,4 @@ __pycache__/
 MUJOCO_LOG.TXT
 *.egg-info/
 build/
+CLAUDE.md

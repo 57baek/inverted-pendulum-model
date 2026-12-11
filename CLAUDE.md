@@ -45,4 +45,3 @@ No em dashes anywhere: files, comments, commit messages.
 ## Git
 
 - Commit messages start with `feat:`, `fix:`, `test:`, `docs:` or `chore:`.
-- After the first commit, work on a branch and open a pull request. Never commit directly to main.
