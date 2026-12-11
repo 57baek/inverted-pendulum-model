@@ -59,6 +59,9 @@ class MujocoPendulum:
         d.qvel[:] = 0.0 if start_rates is None else start_rates
         mujoco.mj_forward(m, d)
 
+        if hasattr(controller, "reset"):
+            controller.reset()  # stateful controllers (PID) start every run from zero
+
         logs = {"time": [], "angles": [], "rates": [], "energy": [], "tip_height": [], "command": []}
         for k in range(n_steps):
             if controller is not None:

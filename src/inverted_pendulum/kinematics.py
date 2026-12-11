@@ -37,3 +37,12 @@ def start_angles_from_tilt(tilt: float, lean_direction: float) -> np.ndarray:
     q2 = np.arcsin(np.sin(tilt) * np.cos(lean_direction))
     q1 = np.arcsin(-np.sin(tilt) * np.sin(lean_direction) / np.cos(q2))
     return np.array([q1, q2])
+
+
+def tilt_angle(angles: np.ndarray) -> np.ndarray:
+    """Tilt from upright (rad): the angle between the rod and the vertical.
+
+    cos(tilt) = u_z = cos q1 cos q2. Works on one pair (q1, q2) or on an (N, 2) array.
+    """
+    angles = np.asarray(angles)
+    return np.arccos(np.cos(angles[..., 0]) * np.cos(angles[..., 1]))

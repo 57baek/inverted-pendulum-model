@@ -25,6 +25,9 @@ def simulate(start_angles: np.ndarray, n_steps: int, params: PendulumParams,
     rates0 = np.zeros(2) if start_rates is None else np.asarray(start_rates, dtype=float)
     state = np.concatenate([np.asarray(start_angles, dtype=float), rates0])
 
+    if hasattr(controller, "reset"):
+        controller.reset()  # stateful controllers (PID) start every run from zero
+
     logs = {"time": [], "angles": [], "rates": [], "energy": [], "tip_height": [], "command": []}
     for k in range(n_steps):
         time = k * dt
