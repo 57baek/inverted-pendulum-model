@@ -1,10 +1,21 @@
+# Raw outputs (keep the folder, ignore its contents)
 results/*
 !results/.gitkeep
+
+# Python
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
-.DS_Store
-MUJOCO_LOG.TXT
 *.egg-info/
 build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# MuJoCo
+MUJOCO_LOG.TXT
+
+# OS
+.DS_Store
+
+# Local Claude Code instructions
 CLAUDE.md
