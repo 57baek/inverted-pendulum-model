@@ -3,10 +3,10 @@ channels:
   - conda-forge
 dependencies:
   - python=3.11
-  - numpy
-  - scipy
-  - matplotlib
-  - mujoco
+  - numpy>=2.0        # np.trapezoid
+  - scipy>=1.11
+  - matplotlib>=3.8
+  - mujoco>=3.2       # tested with 3.x and 4.1
   - pillow
   - pytest
   - ipykernel
