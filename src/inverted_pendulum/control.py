@@ -25,14 +25,78 @@ def hold_command(hold_angles: np.ndarray, params: PendulumParams) -> Controller:
     return constant_command(gravity_torque(np.asarray(hold_angles), params))
 
 
-def pd_controller(kp: float, kd: float) -> Controller:
-    """PD balance about upright: u = -kp q - kd q_dot.
+def pd_controller(kp: float, kd: float, target=(0.0, 0.0)) -> Controller:
+    """PD about a target pose: u = -kp (q - q_target) - kd q_dot.
 
-    kp in N*m/rad, kd in N*m*s/rad. Near upright the closed loop is
+    kp in N*m/rad, kd in N*m*s/rad, target in rad (default: upright).
+    Near upright the closed loop is
         I_p q_ddot + (kd + b) q_dot + (kp - U0) q = 0,
     stable when kp > U0 = m g L / 2.
+    At a tilted target there is no term that supplies the holding torque, so the
+    rod settles where kp (q - q_target) balances gravity: a steady-state error.
     """
-    return lambda angles, rates, time: -kp * angles - kd * rates
+    target = np.asarray(target, dtype=float)
+    return lambda angles, rates, time: -kp * (angles - target) - kd * rates
+
+
+def gravity_compensated_pd(kp: float, kd: float, target, model: PendulumParams) -> Controller:
+    """PD plus gravity compensation: u = g_model(q) - kp (q - q_target) - kd q_dot.
+
+    The model term g(q) supplies the torque that holds the rod against gravity,
+    using the MEASURED angles. With an exact model, gravity cancels and the closed
+    loop is M q_ddot = -kp e - kd q_dot: the rod settles exactly at the target.
+    `model` may differ from the true plant (for example a 10% mass error); then
+    a small steady-state error remains, about (model error in U0) sin(tilt) / kp.
+    """
+    target = np.asarray(target, dtype=float)
+
+    def controller(angles, rates, time):
+        return gravity_torque(angles, model) - kp * (angles - target) - kd * rates
+    return controller
+
+
+class PIDController:
+    """PID about a target pose, with optional gravity feedforward and anti-windup.
+
+    u = u_ff(q) - kp e - ki z - kd q_dot,     e = q - q_target,   z = integral of e dt
+
+    - At equilibrium z_dot = e = 0, so the rod settles EXACTLY at the target, and
+      ki z supplies whatever holding torque the feedforward (if any) is missing.
+    - Single axis, linearized at the target, the closed loop is third order:
+          I_p s^3 + kd s^2 + (kp - U0 cos(tilt)) s + ki = 0
+      stable (Routh-Hurwitz) for 0 < ki < kd (kp - U0 cos(tilt)) / I_p.
+    - Anti-windup (conditional integration): while the command is saturated and the
+      error would push it further into saturation, the integral is frozen.
+
+    Stateful: the integral lives inside the object. simulate() and MujocoPendulum.run()
+    call reset() at the start of every run.
+    kp in N*m/rad, ki in N*m/(rad*s), kd in N*m*s/rad, dt in s (the control period).
+    """
+
+    def __init__(self, kp: float, ki: float, kd: float, target, dt: float,
+                 torque_limit: float, feedforward: PendulumParams | None = None,
+                 anti_windup: bool = True):
+        self.kp, self.ki, self.kd, self.dt = kp, ki, kd, dt
+        self.target = np.asarray(target, dtype=float)
+        self.torque_limit = torque_limit
+        self.feedforward = feedforward
+        self.anti_windup = anti_windup
+        self.reset()
+
+    def reset(self) -> None:
+        self.integral = np.zeros(2)  # rad*s
+
+    def __call__(self, angles, rates, time):
+        error = angles - self.target  # rad
+        u_ff = np.zeros(2) if self.feedforward is None else gravity_torque(angles, self.feedforward)
+        command = u_ff - self.kp * error - self.ki * self.integral - self.kd * rates  # N*m
+
+        # integrate unless saturated AND the error would drive deeper into saturation
+        saturated = np.abs(command) >= self.torque_limit
+        pushing_further = np.sign(-self.ki * error) == np.sign(command)
+        freeze = self.anti_windup & saturated & pushing_further
+        self.integral = self.integral + np.where(freeze, 0.0, error * self.dt)
+        return command
 
 
 def circle_reference(amplitude: float, frequency: float):
@@ -68,3 +132,18 @@ def computed_torque_controller(reference, kp: float, kd: float, params: Pendulum
                 + gravity_torque(angles, params)
                 - friction_torque(rates, params))
     return controller
+
+
+def pi_controller(kp: float, ki: float, target, dt: float, torque_limit: float,
+                  feedforward: PendulumParams | None = None) -> PIDController:
+    """PI about a target pose: a PID with kd = 0, kept as its own name for comparisons.
+
+    u = u_ff(q) - kp e - ki z,   e = q - q_target,   z = integral of e dt
+
+    Expected to FAIL on the inverted pendulum: single axis, linearized at the target,
+        I_p s^3 + b s^2 + (kp - U0 cos(tilt)) s + ki = 0
+    Only joint damping b fills the s^2 slot, so Routh-Hurwitz needs
+        ki < b (kp - U0 cos(tilt)) / I_p     (about 0.6 N*m/(rad*s) for b = 0.04),
+    and no ki > 0 works when b = 0. Without D nothing damps the motion.
+    """
+    return PIDController(kp, ki, 0.0, target, dt, torque_limit, feedforward=feedforward)
