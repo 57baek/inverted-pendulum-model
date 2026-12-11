@@ -19,26 +19,26 @@ def build_xml(params: PendulumParams, dt: float = TIME_STEP) -> str:
     """MJCF for the rod. Inertia given explicitly about the center of mass (kg*m^2)."""
     i_c, i_zz, limit = params.center_inertia, params.axial_inertia, params.motor_torque_limit
     return f"""
-<mujoco>
-  <compiler angle="radian"/>
-  <option gravity="0 0 -{params.gravity}" timestep="{dt}" integrator="RK4">
-    <flag energy="enable"/>
-  </option>
-  <worldbody>
-    <body name="rod">
-      <inertial pos="0 0 {params.length / 2}" mass="{params.mass}" diaginertia="{i_c} {i_c} {i_zz}"/>
-      <joint name="jx" type="hinge" axis="1 0 0" damping="{params.viscous_damping}" frictionloss="{params.coulomb_friction}"/>
-      <joint name="jy" type="hinge" axis="0 1 0" damping="{params.viscous_damping}" frictionloss="{params.coulomb_friction}"/>
-      <geom type="capsule" fromto="0 0 0 0 0 {params.length}" size="{params.radius}" contype="0" conaffinity="0"/>
-      <site name="tip" pos="0 0 {params.length}" size="0.03"/>
-    </body>
-  </worldbody>
-  <actuator>
-    <motor joint="jx" gear="{params.motor_gear}" ctrllimited="true" ctrlrange="-{limit} {limit}"/>
-    <motor joint="jy" gear="{params.motor_gear}" ctrllimited="true" ctrlrange="-{limit} {limit}"/>
-  </actuator>
-</mujoco>
-"""
+            <mujoco>
+            <compiler angle="radian"/>
+            <option gravity="0 0 -{params.gravity}" timestep="{dt}" integrator="RK4">
+                <flag energy="enable"/>
+            </option>
+            <worldbody>
+                <body name="rod">
+                <inertial pos="0 0 {params.length / 2}" mass="{params.mass}" diaginertia="{i_c} {i_c} {i_zz}"/>
+                <joint name="jx" type="hinge" axis="1 0 0" damping="{params.viscous_damping}" frictionloss="{params.coulomb_friction}"/>
+                <joint name="jy" type="hinge" axis="0 1 0" damping="{params.viscous_damping}" frictionloss="{params.coulomb_friction}"/>
+                <geom type="capsule" fromto="0 0 0 0 0 {params.length}" size="{params.radius}" contype="0" conaffinity="0"/>
+                <site name="tip" pos="0 0 {params.length}" size="0.03"/>
+                </body>
+            </worldbody>
+            <actuator>
+                <motor joint="jx" gear="{params.motor_gear}" ctrllimited="true" ctrlrange="-{limit} {limit}"/>
+                <motor joint="jy" gear="{params.motor_gear}" ctrllimited="true" ctrlrange="-{limit} {limit}"/>
+            </actuator>
+            </mujoco>
+            """
 
 
 class MujocoPendulum:
