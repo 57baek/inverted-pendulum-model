@@ -25,7 +25,7 @@ class PendulumParams:
     # joint losses (same on both hinges)
     viscous_damping: float = 0.0  # N*m*s/rad, b in tau = -b * q_dot
     coulomb_friction: float = 0.0  # N*m, c in tau = -c * tanh(q_dot / eps)
-    friction_smoothing_width: float = 1e-3  # rad/s, eps
+    friction_smoothing_width: float = 1e-3  # rad/s, eps in coulomb_friction
 
     # motors (one per hinge)
     motor_torque_limit: float = 3.0  # N*m, command is clipped to +-limit
