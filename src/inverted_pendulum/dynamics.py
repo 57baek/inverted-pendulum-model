@@ -13,7 +13,7 @@ Energy (derivation in docs/theory):
     U = U0 cos q1 cos q2,                     U0 = m g L / 2
 
 The mass matrix is diagonal because the two hinge axes are perpendicular and the
-rod is symmetric about its long axis.
+rod is symmetric about its longitudinal axis.
 """
 import numpy as np  # type: ignore
 
