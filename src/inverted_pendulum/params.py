@@ -31,26 +31,24 @@ class PendulumParams:
     motor_torque_limit: float = 3.0  # N*m, command is clipped to +-limit
     motor_gear: float = 1.0  # 1, output torque = gear * clipped command
 
-    # ---- computed from the values above ----
-
     @property
     def center_inertia(self) -> float:
-        """Moment of inertia about the center of mass, axis across the rod (kg*m^2).
-        Solid cylinder: integral of (y^2 + z^2) dm = m r^2 / 4 (disk part) + m L^2 / 12 (length part)
-                      = m (3 r^2 + L^2) / 12.
-        The thin-rod formula m L^2 / 12 is the r -> 0 limit."""
+        """Moment of inertia about the center of mass, axis across the rod (kg*m^2). 
+        Solid cylinder (The thin-rod formula m L^2 / 12 is the r -> 0 limit.): 
+        Ixx = integral of (y^2 + z^2) dm = m r^2 / 4 (disk part) + m L^2 / 12 (length part)
+            = m (3 r^2 + L^2) / 12."""
         return self.mass * (3.0 * self.radius**2 + self.length**2) / 12.0
 
     @property
     def pivot_inertia(self) -> float:
         """Moment of inertia about the pivot, axis across the rod (parallel-axis theorem):
-        I_center + m (L/2)^2 = m r^2 / 4 + m L^2 / 3 (kg*m^2)."""
+        Ip = I_center + m (L/2)^2 = m r^2 / 4 + m L^2 / 3 (kg*m^2)."""
         return self.center_inertia + self.mass * (self.length / 2.0) ** 2
 
     @property
     def axial_inertia(self) -> float:
-        """Moment of inertia about the rod's own long axis (the zz entry of the
-        body inertia tensor), solid cylinder: m r^2 / 2 (kg*m^2)."""
+        """Moment of inertia about the rod's longitudinal axis (the zz entry of the body inertia tensor), solid cylinder: 
+        Izz = m r^2 / 2 (kg*m^2)."""
         return self.mass * self.radius**2 / 2.0
 
     @property
