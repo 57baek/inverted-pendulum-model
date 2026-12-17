@@ -17,3 +17,6 @@ MUJOCO_LOG.TXT
 # OS
 .DS_Store
 
+
+# Scratch note
+scratch_note.ipynb
