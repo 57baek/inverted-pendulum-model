@@ -72,7 +72,7 @@ python scripts/check_predictions.py
 
 ```
 src/inverted_pendulum/   model, integrators, controllers, MuJoCo reference
-scripts/                 one script per result
+scripts/                 one script per result, shared style in figstyle.py
 tests/                   equations, MuJoCo match, energy, predictions
 docs/                    analysis and figures
 ```

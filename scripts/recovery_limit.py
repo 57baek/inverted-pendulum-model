@@ -9,6 +9,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt  # type: ignore
 import numpy as np  # type: ignore
 
+from figstyle import (FIG_WIDTH, PALETTE, REF_LW, SERIES_LW, TEXT_FS, framed_legend,
+                      style_axes)
 from inverted_pendulum.control import pd_controller
 from inverted_pendulum.lqr import lqr_controller
 from inverted_pendulum.params import FRICTIONLESS as PARAMS
@@ -69,8 +71,8 @@ def largest_recoverable_tilt(controller, rate):
     return 0.5 * (low + high)
 
 
-CONTROLLERS = [("PD", pd_controller(9.81, 2.52), "#257de0"),
-               ("LQR", lqr_controller([0.0, 0.0], PARAMS), "#f47230")]
+CONTROLLERS = [("PD", pd_controller(9.81, 2.52), PALETTE["accent"]),
+               ("LQR", lqr_controller([0.0, 0.0], PARAMS), PALETTE["tertiary"])]
 RATES = np.array([0.0, 0.8, 1.6, 2.4, 3.2, 4.0])  # rad/s, moving away from upright
 limits = {}
 for name, controller, _ in CONTROLLERS:
@@ -94,31 +96,32 @@ for name, controller, color in CONTROLLERS:
     runs.append((name, run, color))
 
 # ---------------------------------------------------------------------------
-# STEP 4: figure (left: recovery from 30 deg, right: the recovery limit)
+# STEP 4: figure
+# What we have: two recoveries from 30 deg, and both sets of limits
+# What we want: left, the speed difference; right, simulated limits on the theory line
+# Why: together they show that LQR buys speed, not range
 # ---------------------------------------------------------------------------
-fig, (ax_time, ax_limit) = plt.subplots(1, 2, figsize=(11, 4.6))
+fig, (ax_time, ax_limit) = plt.subplots(1, 2, figsize=(FIG_WIDTH, 6.2))
 for name, run, color in runs:
-    ax_time.plot(run["time"], np.degrees(run["angles"][:, 0]), color=color, lw=2, label=name)
-ax_time.set_xlabel("time (s)")
-ax_time.set_ylabel("tilt (deg)")
-ax_time.set_title("From 30 deg at rest: LQR is faster")
+    ax_time.plot(run["time"], np.degrees(run["angles"][:, 0]), color=color, lw=SERIES_LW, label=name)
+ax_time.set_xlim(0, 2.5)
+ax_time.set_ylim(-1, 33)
+style_axes(ax_time, "LQR recovers faster...", "Time (s)", "Tilt (deg)")
+framed_legend(ax_time, loc="upper right")
 
-ax_limit.fill_betweenx(limit_rates, -30.0, np.degrees(tilts), color="0.93")
-ax_limit.plot(np.degrees(tilts), limit_rates, color="0.25", lw=2, label="motor limit (theory)")
-for (name, _, color), marker, size in zip(CONTROLLERS, ["o", "x"], [10, 7]):
-    ax_limit.plot(np.degrees(limits[name]), RATES, marker, ms=size, mfc="none", mew=2, color=color,
-                  label=f"{name} (simulation)")
-ax_limit.text(-27, 0.5, "recovers", color="0.2")
-ax_limit.text(27, 3.0, "falls", color="0.2")
+ax_limit.fill_betweenx(limit_rates, -30.0, np.degrees(tilts), color=PALETTE["soft"], alpha=0.22, lw=0)
+ax_limit.plot(np.degrees(tilts), limit_rates, color=PALETTE["ref"], ls="--", lw=REF_LW,
+              label="Motor limit (theory)")
+for (name, _, color), size, face in zip(CONTROLLERS, [15, 7], ["white", PALETTE["tertiary"]]):
+    ax_limit.plot(np.degrees(limits[name]), RATES, "o", ms=size, mfc=face, mec=color, mew=2.6, color=color,
+                  label=f"{name} (simulation)", clip_on=False, zorder=11)
+ax_limit.text(-26, 0.55, "recovers", color=PALETTE["soft_dark"], fontsize=TEXT_FS)
+ax_limit.text(27, 2.6, "falls", color=PALETTE["soft_dark"], fontsize=TEXT_FS)
+ax_limit.text(38.5, 0.42, "37.7 deg", color=PALETTE["ref"], fontsize=TEXT_FS, ha="center")
 ax_limit.set_xlim(-30, 45)
-ax_limit.set_ylim(-0.12, 4.4)
-ax_limit.set_xlabel("starting tilt (deg)")
-ax_limit.set_ylabel("starting speed (rad/s)")
-ax_limit.set_title("The motor sets the limit, not the controller")
-for ax in (ax_time, ax_limit):
-    ax.legend(frameon=False, loc="upper right")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(alpha=0.25)
+ax_limit.set_ylim(-0.2, 5.6)
+style_axes(ax_limit, "...but not from further", "Starting tilt (deg)", "Starting speed (rad/s)")
+framed_legend(ax_limit, loc="upper right")
 fig.tight_layout()
 
 fig.savefig(RESULT_DIR / f"recovery_limit_{TIMESTAMP}.png", dpi=150)

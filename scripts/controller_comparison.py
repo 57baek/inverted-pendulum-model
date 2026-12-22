@@ -9,6 +9,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt  # type: ignore
 import numpy as np  # type: ignore
 
+from figstyle import FIG_WIDTH, PALETTE, REF_LW, SERIES_LW, TEXT_FS, framed_legend, style_axes
 from inverted_pendulum.control import (PIDController, gravity_compensated_pd, pd_controller,
                                        pi_controller)
 from inverted_pendulum.params import DAMPED as PARAMS
@@ -35,11 +36,11 @@ N_STEPS = 10000  # 10 s at 1 ms
 LIMIT = PARAMS.motor_torque_limit  # N*m
 
 CONTROLLERS = [
-    ("P", pd_controller(KP, 0.0, TARGET), "#f2a600"),
-    ("PI", pi_controller(KP, KI, TARGET, TIME_STEP, LIMIT), "#f47230"),
-    ("PD", pd_controller(KP, KD, TARGET), "#257de0"),
-    ("PD + gravity", gravity_compensated_pd(KP, KD, TARGET, PARAMS), "#00b894"),
-    ("PID", PIDController(KP, KI, KD, TARGET, TIME_STEP, LIMIT), "#6a4ce2"),
+    ("P", pd_controller(KP, 0.0, TARGET), PALETTE["soft"]),
+    ("PI", pi_controller(KP, KI, TARGET, TIME_STEP, LIMIT), PALETTE["soft_dark"]),
+    ("PD", pd_controller(KP, KD, TARGET), PALETTE["accent"]),
+    ("PD + gravity", gravity_compensated_pd(KP, KD, TARGET, PARAMS), PALETTE["secondary"]),
+    ("PID", PIDController(KP, KI, KD, TARGET, TIME_STEP, LIMIT), PALETTE["primary"]),
 ]
 
 # ---------------------------------------------------------------------------
@@ -62,24 +63,20 @@ for name, controller, color in CONTROLLERS:
 # ---------------------------------------------------------------------------
 # STEP 3: figure
 # What we have: five tilt curves
-# What we want: one plot that shows who falls, who misses and who reaches 15 deg
-# Why: the differences are easiest to see on the same axes
+# What we want: failures in gray, the PD miss in orange, the two that work in green and blue
+# Why: the color shows the outcome before the reader looks at the legend
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(9, 5))
-ax.axhline(15.0, color="0.35", ls="--", lw=1)
-ax.text(9.95, 13.2, "target 15 deg", color="0.3", fontsize=9, ha="right", va="top")
+fig, ax = plt.subplots(figsize=(FIG_WIDTH, 6.6))
 for name, run, color in runs:
-    ax.plot(run["time"], np.degrees(run["angles"][:, 0]), color=color, lw=2, label=name)
-ax.text(1.05, 62, "P and PI fall", color="0.2", fontsize=10)
-ax.text(6.0, 30.3, "PD stops at 28.8 deg, where the motor balances gravity", color="0.2", fontsize=10, ha="center")
+    ax.plot(run["time"], np.degrees(run["angles"][:, 0]), color=color, lw=SERIES_LW, label=name)
+ax.axhline(15.0, color=PALETTE["ref"], ls="--", lw=REF_LW, alpha=0.9, zorder=1, label="Target (15 deg)")
+ax.text(0.98, 52, "P and PI fall", color=PALETTE["soft_dark"], fontsize=TEXT_FS)
+ax.text(9.8, 30.2, "28.8 deg", color=PALETTE["accent"], fontsize=TEXT_FS, ha="right")
+ax.text(9.8, 10.6, "15 deg", color=PALETTE["ref"], fontsize=TEXT_FS, ha="right")
 ax.set_xlim(0, 10)
-ax.set_ylim(0, 75)
-ax.set_xlabel("time (s)")
-ax.set_ylabel("outer hinge angle (deg)")
-ax.set_title("Holding a 15 deg tilt with the same gains")
-ax.legend(frameon=False, loc="upper right")
-ax.spines[["top", "right"]].set_visible(False)
-ax.grid(alpha=0.25)
+ax.set_ylim(0, 70)
+style_axes(ax, "Same gains, five outcomes", "Time (s)", "Outer hinge angle (deg)")
+framed_legend(ax, loc="upper right", ncol=2)
 fig.tight_layout()
 
 fig.savefig(RESULT_DIR / f"controller_comparison_{TIMESTAMP}.png", dpi=150)
