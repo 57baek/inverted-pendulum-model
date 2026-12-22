@@ -33,8 +33,8 @@ class PendulumParams:
 
     @property
     def center_inertia(self) -> float:
-        """Moment of inertia about the center of mass, axis across the rod (kg*m^2). 
-        Solid cylinder (The thin-rod formula m L^2 / 12 is the r -> 0 limit.): 
+        """Moment of inertia about the center of mass, axis across the rod (kg*m^2).
+        Solid cylinder (The thin-rod formula m L^2 / 12 is the r -> 0 limit.):
         Ixx = integral of (y^2 + z^2) dm = m r^2 / 4 (disk part) + m L^2 / 12 (length part)
             = m (3 r^2 + L^2) / 12."""
         return self.mass * (3.0 * self.radius**2 + self.length**2) / 12.0
@@ -47,7 +47,7 @@ class PendulumParams:
 
     @property
     def axial_inertia(self) -> float:
-        """Moment of inertia about the rod's longitudinal axis (the zz entry of the body inertia tensor), solid cylinder: 
+        """Moment of inertia about the rod's longitudinal axis (the zz entry of the body inertia tensor), solid cylinder:
         Izz = m r^2 / 2 (kg*m^2)."""
         return self.mass * self.radius**2 / 2.0
 

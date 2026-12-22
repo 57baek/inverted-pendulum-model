@@ -1,6 +1,6 @@
 """Equilibria and linearization, for any controller without internal state.
 
-Used by the stability analysis (A1) and the tilted-hold extension (L6c).
+Used by the stability analysis in docs/analysis.md and by the LQR design.
 
     state y = (q1, q2, q1_dot, q2_dot),   y_dot = f(y, u)
 
