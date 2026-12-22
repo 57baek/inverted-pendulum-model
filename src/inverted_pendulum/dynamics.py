@@ -8,7 +8,7 @@
     g(q)  gravity torques      (N*m), gradient of the potential energy
     tau   hinge torques        (N*m) = motor - viscous damping - Coulomb friction
 
-Energy (derivation in docs/theory):
+Energy (derivation in docs/analysis.md):
     T = 1/2 (M11 q1_dot^2 + I_p q2_dot^2),   M11 = I_p cos^2 q2 + I_zz sin^2 q2
     U = U0 cos q1 cos q2,                     U0 = m g L / 2
 

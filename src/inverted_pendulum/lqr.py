@@ -61,7 +61,7 @@ def lqr_controller(target_angles, model: PendulumParams, q: np.ndarray = None,
     """u = u_eq - K (q - q*, q_dot), designed on `model` (which may differ from the plant).
 
     Default weights (Bryson): 0.1 rad angle, 0.5 rad/s rate, 3 N*m torque.
-    With these, a 5 deg start stays below the 3 N*m motor limit (peak about 2.2 N*m).
+    With these, a 5 deg tilt about one hinge just reaches the 3 N*m motor limit.
     The controller exposes .gain (K) and .closed_loop_eigenvalues for analysis.
     """
     if q is None or r is None:

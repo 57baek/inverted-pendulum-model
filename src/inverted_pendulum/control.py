@@ -63,28 +63,31 @@ class PIDController:
     - At equilibrium z_dot = e = 0, so the rod settles EXACTLY at the target, and
       ki z supplies whatever holding torque the feedforward (if any) is missing.
     - Single axis, linearized at the target, the closed loop is third order:
-          I_p s^3 + kd s^2 + (kp - U0 cos(tilt)) s + ki = 0
-      stable (Routh-Hurwitz) for 0 < ki < kd (kp - U0 cos(tilt)) / I_p.
+          I_p s^3 + (kd + b) s^2 + (kp - U0 cos(tilt)) s + ki = 0
+      stable (Routh-Hurwitz) for 0 < ki < (kd + b) (kp - U0 cos(tilt)) / I_p.
+      This is a LOCAL limit: far from the target the motor saturates and the rod can
+      fall at a smaller ki.
     - Anti-windup (conditional integration): while the command is saturated and the
       error would push it further into saturation, the integral is frozen.
 
     Stateful: the integral lives inside the object. simulate() and MujocoPendulum.run()
-    call reset() at the start of every run.
+    call reset() at the start of every run, which restores initial_integral.
     kp in N*m/rad, ki in N*m/(rad*s), kd in N*m*s/rad, dt in s (the control period).
     """
 
     def __init__(self, kp: float, ki: float, kd: float, target, dt: float,
                  torque_limit: float, feedforward: PendulumParams | None = None,
-                 anti_windup: bool = True):
+                 anti_windup: bool = True, initial_integral=(0.0, 0.0)):
         self.kp, self.ki, self.kd, self.dt = kp, ki, kd, dt
         self.target = np.asarray(target, dtype=float)
         self.torque_limit = torque_limit
         self.feedforward = feedforward
         self.anti_windup = anti_windup
+        self.initial_integral = np.asarray(initial_integral, dtype=float)  # rad*s, warm start
         self.reset()
 
     def reset(self) -> None:
-        self.integral = np.zeros(2)  # rad*s
+        self.integral = self.initial_integral.copy()  # rad*s
 
     def __call__(self, angles, rates, time):
         error = angles - self.target  # rad
