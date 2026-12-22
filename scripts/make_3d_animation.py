@@ -1,4 +1,4 @@
-"""3D animation for the top of the README: the rod with motors off and with LQR.
+"""3D animation for the top of the README: the rod without and with a controller.
 
 Run from anywhere:  python scripts/make_3d_animation.py
 """
@@ -27,7 +27,7 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 # ---------------------------------------------------------------------------
 # STEP 1: simulate the same three starts with and without control
 # What we have: the hand model, started at rest with a 20 deg tilt in three directions
-# What we want: hinge angles for "motors off" and for LQR with the 3 N*m motor limit
+# What we want: hinge angles without a controller and with one (LQR, 3 N*m motor limit)
 # Why: three directions show that the rod really can fall any way
 #   lean direction d is measured from +x toward +y, see kinematics.start_angles_from_tilt
 # ---------------------------------------------------------------------------
@@ -47,15 +47,15 @@ def sampled_run(start, controller):
 
 
 starts = [start_angles_from_tilt(TILT, direction) for direction in DIRECTIONS]
-PANELS = [("Motors off", None, PALETTE["soft_dark"]),
-          ("Motors on (LQR)", lqr_controller([0.0, 0.0], FRICTIONLESS), PALETTE["tertiary"])]
+PANELS = [("No controller", None, PALETTE["soft_dark"]),
+          ("With controller", lqr_controller([0.0, 0.0], FRICTIONLESS), PALETTE["tertiary"])]
 tracks = [[sampled_run(start, controller) for start in starts] for _, controller, _ in PANELS]
 frames_per_start = HOLD + len(tracks[0][0])
 
 # ---------------------------------------------------------------------------
 # STEP 2: the scene
 # What we have: angles (q1, q2) for every frame
-# What we want: base plate, outer hinge, tilting ring with the inner hinge, rod, shadow, tip path
+# What we want: base plate, outer hinge, tilting ring with the inner axle, rod, shadow, tip path
 # Why: the ring turns with q1 only and the rod with both, so the two hinges are visible
 #   ring point:  R_x(q1) (rho cos a, rho sin a, 0)
 #   rod tip:     L u(q), from kinematics.tip_position
@@ -93,7 +93,8 @@ for i, (name, _, color) in enumerate(PANELS):
     scenes.append({
         "shadow": ax.plot([], [], [], color=PALETTE["soft"], lw=8, solid_capstyle="round", zorder=2)[0],
         "ring": ax.plot([], [], [], color=PALETTE["dark"], lw=4, zorder=4)[0],
-        "inner": ax.plot([], [], [], "o", ms=9, mfc="white", mec=PALETTE["dark"], mew=FRAME_LW, zorder=5)[0],
+        "inner": ax.plot([], [], [], "o-", lw=4, color=PALETTE["dark"], ms=9, mfc="white",
+                         mec=PALETTE["dark"], mew=FRAME_LW, zorder=5)[0],  # axle the rod turns on
         "paths": [ax.plot([], [], [], color=PALETTE["ref"], lw=2.6, zorder=5)[0] for _ in starts],
         "edge": ax.plot([], [], [], color=PALETTE["dark"], lw=13, solid_capstyle="round", zorder=6)[0],
         "fill": ax.plot([], [], [], color=color, lw=9.8, solid_capstyle="round", zorder=7)[0],

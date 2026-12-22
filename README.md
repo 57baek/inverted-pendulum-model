@@ -4,9 +4,9 @@
 
 A rod balanced on two perpendicular motorized hinges, so it can fall in any direction. I derive the equations of motion by hand, check them against MuJoCo, and use the model to predict when controllers fail and why.
 
-![3D view: with motors off the rod falls in three directions, with LQR it recovers from the same starts](docs/figures/gimbal_3d.gif)
+![3D view: without a controller the rod falls in three directions, with one it recovers from the same starts](docs/figures/gimbal_3d.gif)
 
-Same three starts, 20 deg from upright. With the motors off, the rod falls a different way each time. With LQR and a 3 N·m motor limit, it recovers every time.
+Same three starts, 20 deg from upright. Without a controller, the rod falls a different way each time. With one, it recovers every time, using motors limited to 3 N·m.
 
 ## Results
 
