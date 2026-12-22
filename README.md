@@ -6,7 +6,7 @@ A rod balanced on two perpendicular motorized hinges, so it can fall in any dire
 
 ![3D view: without a controller the rod falls in three directions, with one it recovers from the same starts](docs/figures/gimbal_3d.gif)
 
-Same three starts, 20 deg from upright. Without a controller, the rod falls a different way each time. With one, it recovers every time, using motors limited to 3 N·m.
+Same three starts, 37 deg from upright. Without a controller, the rod falls a different way each time. With one, it recovers every time, just inside the 37.7 deg limit set by its 3 N·m motors ([result 3](#3-the-motor-sets-the-recovery-limit-not-the-controller)).
 
 ## Results
 
@@ -43,14 +43,14 @@ P and PI fall because nothing damps the swing. PD is stable but stops at 28.8 de
 
 ![Recovery limit](docs/figures/recovery_limit.png)
 
-LQR recovers faster than PD, but both fail at the same boundary: the one where 3 N·m can no longer beat gravity. A better controller would not help here. A stronger motor would.
+For a tilt about one hinge, LQR recovers faster than PD, but both fail at the same boundary: the one where 3 N·m can no longer beat gravity. A better controller would not help here. A stronger motor would.
 
 ## Limitations
 
 - Simulation only. MuJoCo is an independent check of the equations, not of a real rod.
 - Sensors are perfect: no noise, delay or quantization.
 - The motor is an ideal torque source with a limit. It has no electrical dynamics, gearbox or heating.
-- The recovery limit is derived and tested for a tilt about one hinge.
+- The recovery limit is derived for a tilt about one hinge. Diagonal tilts can recover from further, because both motors help.
 
 ## Run it
 
