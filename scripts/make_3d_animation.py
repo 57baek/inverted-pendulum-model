@@ -48,7 +48,7 @@ def sampled_run(start, controller):
 
 starts = [start_angles_from_tilt(TILT, direction) for direction in DIRECTIONS]
 PANELS = [("No controller", None, PALETTE["soft_dark"]),
-          ("With controller", lqr_controller([0.0, 0.0], FRICTIONLESS), PALETTE["tertiary"])]
+          ("With controller", lqr_controller([0.0, 0.0], FRICTIONLESS), PALETTE["secondary"])]
 tracks = [[sampled_run(start, controller) for start in starts] for _, controller, _ in PANELS]
 frames_per_start = HOLD + len(tracks[0][0])
 
