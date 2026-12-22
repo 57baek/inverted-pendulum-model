@@ -13,6 +13,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt  # type: ignore
 import numpy as np  # type: ignore
 
+from figstyle import FIG_WIDTH, PALETTE, REF_LW, SERIES_LW, TEXT_FS, framed_legend, style_axes
 from inverted_pendulum.kinematics import start_angles_from_tilt, tilt_angle
 from inverted_pendulum.mujoco_model import MujocoPendulum
 from inverted_pendulum.params import DAMPED, DAMPED_WITH_FRICTION, FRICTIONLESS
@@ -71,27 +72,23 @@ for name, _, _, error, tol in results:
 # What we want: top, the two simulators on top of each other; bottom, the error
 # Why: the curves overlap, so the error needs its own log-scale panel
 # ---------------------------------------------------------------------------
-COLORS = ["#257de0", "#f47230", "#00b894"]
+COLORS = [PALETTE["primary"], PALETTE["accent"], PALETTE["secondary"]]
 FLOOR = 1e-17  # rad, so exact zeros can be drawn on a log axis
-fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(8, 7), sharex=True)
+fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(FIG_WIDTH, 11), sharex=True)
 for (name, hand, mj, error, tol), color in zip(results, COLORS):
-    ax_top.plot(hand["time"], np.degrees(tilt_angle(hand["angles"])), color=color, lw=2, label=name)
-    ax_top.plot(mj["time"][::60], np.degrees(tilt_angle(mj["angles"][::60])), "o", ms=5, mfc="none", color=color)
-    ax_bottom.semilogy(hand["time"], np.maximum(error.max(axis=1), FLOOR), color=color, lw=1.5, label=name)
-ax_top.plot([], [], "o", ms=5, mfc="none", color="0.3", label="MuJoCo (circles)")
-ax_bottom.axhline(1e-3, color="0.45", ls="--", lw=1)
-ax_bottom.text(0.78, 1.6e-3, "tolerance for C", color="0.3", fontsize=9)
-ax_bottom.axhline(1e-6, color="0.45", ls="--", lw=1)
-ax_bottom.text(0.78, 1.2e-7, "tolerance for A and B", color="0.3", fontsize=9)
-ax_top.set_ylabel("tilt from upright (deg)")
-ax_top.set_title("Free fall from 5 deg: hand model (lines) and MuJoCo (circles)")
-ax_top.legend(fontsize=9, frameon=False)
-ax_bottom.set_xlabel("time (s)")
-ax_bottom.set_ylabel("largest angle error (rad)")
+    ax_top.plot(hand["time"], np.degrees(tilt_angle(hand["angles"])), color=color, lw=SERIES_LW, label=name)
+    ax_top.plot(mj["time"][::60], np.degrees(tilt_angle(mj["angles"][::60])), "o", ms=9, mfc="white",
+                mec=color, mew=2.0)
+    ax_bottom.semilogy(hand["time"], np.maximum(error.max(axis=1), FLOOR), color=color, lw=SERIES_LW)
+ax_top.plot([], [], "o", ms=9, mfc="white", mec=PALETTE["dark"], mew=2.0, label="MuJoCo")
+for tol, height, text in [(1e-3, 3e-3, "tolerance for C"), (1e-6, 5e-8, "tolerance for A and B")]:
+    ax_bottom.axhline(tol, color=PALETTE["ref"], ls="--", lw=REF_LW, alpha=0.9, zorder=1)
+    ax_bottom.text(0.985, height, text, color=PALETTE["ref"], fontsize=TEXT_FS, ha="right")
+ax_bottom.set_xlim(-0.01, 1.0)
 ax_bottom.set_ylim(FLOOR / 2, 1e-1)
-for ax in (ax_top, ax_bottom):
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(alpha=0.25)
+style_axes(ax_top, "Free fall from 5 deg: hand model (lines) vs MuJoCo (circles)", ylabel="Tilt from upright (deg)")
+style_axes(ax_bottom, "Difference between the two", "Time (s)", "Largest angle error (rad)")
+framed_legend(ax_top, loc="upper left")
 fig.tight_layout()
 
 fig.savefig(RESULT_DIR / f"free_fall_vs_mujoco_{TIMESTAMP}.png", dpi=150)
