@@ -4,7 +4,9 @@
 
 A rod balanced on two perpendicular motorized hinges, so it can fall in any direction. I derive the equations of motion by hand, check them against MuJoCo, and use the model to predict when controllers fail and why.
 
-![PI falls, PD misses the target, PID holds it](docs/figures/controllers.gif)
+![3D view: with motors off the rod falls in three directions, with LQR it recovers from the same starts](docs/figures/gimbal_3d.gif)
+
+Same three starts, 20 deg from upright. With the motors off, the rod falls a different way each time. With LQR and a 3 N·m motor limit, it recovers every time.
 
 ## Results
 
@@ -30,6 +32,8 @@ Derivations: [docs/analysis.md](docs/analysis.md)
 The first two agree to rounding error because both sides solve the same equations with RK4 and the same time step. The friction case differs because MuJoCo treats Coulomb friction as a constraint, while my model smooths it.
 
 ### 2. The same gains, five different outcomes
+
+![PI falls, PD misses the target, PID holds it](docs/figures/controllers.gif)
 
 ![Controller comparison](docs/figures/controller_comparison.png)
 
@@ -66,7 +70,8 @@ python scripts/check_predictions.py
 | `scripts/free_fall_vs_mujoco.py` | Figure 1 |
 | `scripts/controller_comparison.py` | Figure 2 |
 | `scripts/recovery_limit.py` | Figure 3 |
-| `scripts/make_animation.py` | Animation |
+| `scripts/make_3d_animation.py` | 3D animation at the top |
+| `scripts/make_animation.py` | PI, PD and PID animation |
 
 ## Layout
 
