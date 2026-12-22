@@ -26,14 +26,15 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 # ---------------------------------------------------------------------------
 # STEP 1: simulate the same three starts with and without control
-# What we have: the hand model, started at rest with a 20 deg tilt in three directions
+# What we have: the hand model, started at rest with a 37 deg tilt in three directions
 # What we want: hinge angles without a controller and with one (LQR, 3 N*m motor limit)
-# Why: three directions show that the rod really can fall any way
+# Why: three directions show that the rod really can fall any way, and 37 deg is just inside
+#      the 37.7 deg limit of the 3 N*m motors (see recovery_limit.py)
 #   lean direction d is measured from +x toward +y, see kinematics.start_angles_from_tilt
 # ---------------------------------------------------------------------------
-TILT = np.radians(20.0)  # rad
+TILT = np.radians(37.0)  # rad
 DIRECTIONS = np.radians([-15.0, 95.0, 215.0])  # rad
-SECONDS, FPS, SLOW = 1.2, 20, 2  # s simulated per start, frames/s, slow-motion factor
+SECONDS, FPS, SLOW = 1.7, 20, 2  # s simulated per start, frames/s, slow-motion factor
 HOLD, END_HOLD = 7, 20  # still frames before each release and at the end
 N_STEPS = int(SECONDS / TIME_STEP)
 every = int(1 / (FPS * SLOW * TIME_STEP))  # simulation steps per frame
