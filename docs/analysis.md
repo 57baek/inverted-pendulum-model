@@ -1,6 +1,6 @@
-# Analysis: four predictions, each checked in simulation
+# Analysis: predictions, each checked in simulation
 
-Every section ends with a number. `python scripts/check_predictions.py` and `python scripts/recovery_limit.py` print the simulated value next to it.
+Every section ends with a number. `check_predictions.py`, `recovery_limit.py` and `controller_analysis.py` in `scripts/` print the simulated value next to it.
 
 | Symbol | Meaning | Value |
 |---|---|---|
@@ -94,3 +94,47 @@ $$q_c = \arcsin(u_{max}/U_0) = 37.7 \text{ deg}$$
 Beyond $q_c$ gravity wins from rest, whatever the controller. For a rod that is already moving, constant torque conserves $\tfrac{1}{2} I_p \dot q^2 + U_0\cos q + u_{max}\, q$, which gives the whole boundary between "recovers" and "falls".
 
 **Check.** PD and LQR both reach this boundary to within 0.1 deg in simulation. LQR recovers faster (1.05 s against 1.46 s from 30 deg), but not from further. To recover from larger tilts, change the motor, not the controller.
+
+## 6. From P to MPC: what each controller adds
+
+All of them see the same error $e = q - q^\ast$ on the same rod. Linearized at the target, with net stiffness $k = k_p - U_0\cos q^\ast$, each closed loop shows what is missing.
+
+| Controller | Torque $u$ | Closed loop | What goes wrong |
+|---|---|---|---|
+| P | $-k_p e$ | $I_p s^2 + b s + k$ | almost no damping: it swings to about twice the settling angle |
+| PI | $-k_p e - k_i\int e$ | $I_p s^3 + b s^2 + k s + k_i$ | unstable for $k_i > 0.61$ (section 4) |
+| PD | $-k_p e - k_d\dot q$ | $I_p s^2 + (k_d + b) s + k$ | stable, but no holding torque without an error (section 3) |
+| PD + gravity | $g(q) - k_p e - k_d\dot q$ | $I_p s^2 + (k_d + b) s + k_p$ | only as accurate as the model |
+| PID | $-k_p e - k_i\int e - k_d\dot q$ | section 4 | needs time to learn the holding torque |
+
+**PID overshoots by design here.** Its integral starts at zero, so at first it behaves like PD and heads for 28.8 deg. Only then does the integral pull it back to 15. That detour is why it falls for targets above 17 deg, and for a 10% heavier rod.
+
+**LQR** chooses the gains instead of guessing them. With $x = (q - q^\ast, \dot q)$ and $v = u - u_{eq}$, it minimizes
+
+$$J = \int \left(x^\top Q x + v^\top R v\right) dt$$
+
+and the answer is $v = -Kx$. Nothing in $J$ mentions the 3 N·m limit. The torque is simply cut off afterwards.
+
+**MPC** minimizes the same cost over the next 0.8 s, with the limit as a constraint:
+
+$$\min_{v_0, \dots, v_{N-1}} \ \sum_{j=1}^{N-1} x_j^\top Q x_j + x_N^\top P x_N + \sum_{j=0}^{N-1} v_j^\top R v_j \quad \text{subject to} \quad |u_{eq} + v_j| \le 3$$
+
+It applies the first command, waits 20 ms and plans again. Stacking the states turns this into a quadratic program, solved with OSQP. The final cost $P$ comes from the discrete Riccati equation, so when the limit is not active, MPC and LQR give the same command.
+
+**Check.** `tests/test_mpc.py` confirms that equality, and compares one saturated plan with an independent SciPy solver.
+
+## 7. Why does LQR fall at 35 deg when MPC does not?
+
+Holding 35 deg takes $U_0 \sin 35° = 2.81$ N·m. The motor has 3, so only 0.19 N·m is left for braking. Arrive too fast and the rod passes $q_c = 37.7$ deg, where gravity wins.
+
+LQR's gains assume any torque is available, so it starts braking slightly too late. It reaches 35 deg still moving at 0.61 rad/s, which is $\tfrac12 I_p\dot q^2 = 0.062$ J. Between 35 and 37.7 deg, full torque can absorb only
+
+$$U_0(\cos q_c - \cos 35°) + 3\,(q_c - 35°) = 0.0044 \text{ J}$$
+
+so the fall is certain by then. MPC sees in advance that braking will be weak. It brakes a little earlier and arrives at 35 deg with almost no speed.
+
+**Check.** With the default tuning, LQR holds targets up to 33 deg and MPC up to 37.
+
+**A fair objection** is that LQR could be tuned to move more slowly. It can: with a slower tuning it also reaches 37 deg, but it then needs 1.98 s to settle at 15 deg instead of 0.76 s. For LQR, speed and safety are one trade-off. MPC separates them: its fastest tuning settles in 0.34 s and still reaches 37 deg.
+
+**This does not contradict section 5.** Recovering from a tilt needs full torque in one direction, and every reasonable controller applies it. Moving to a steep target needs braking at the right moment, and that takes planning.

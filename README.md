@@ -16,6 +16,7 @@ Same three starts, 37 deg from upright. Without a controller, the rod falls a di
 | Where does PD settle with a 15 deg target? | 28.80 deg | 28.80 deg |
 | What is the largest stable integral gain near the target? | 38.9 N·m/(rad·s) | stable at 95%, unstable at 105% |
 | How far can the rod tip and still recover? | 37.7 deg | 37.7 deg with PD and with LQR |
+| How steep a target can it move to and hold? | 37.7 deg | 37 deg with MPC, 33 with LQR, 17 with PID (same motor) |
 
 Derivations: [docs/analysis.md](docs/analysis.md)
 
@@ -43,12 +44,40 @@ P and PI fall because nothing damps the swing. PD is stable but stops at 28.8 de
 
 ![Recovery limit](docs/figures/recovery_limit.png)
 
-For a tilt about one hinge, LQR recovers faster than PD, but both fail at the same boundary: the one where 3 N·m can no longer beat gravity. A better controller would not help here. A stronger motor would.
+For a tilt about one hinge, LQR recovers faster than PD, but both fail at the same boundary: the one where 3 N·m can no longer beat gravity. For recovering, a better controller would not help. For *moving to* a steep target it does, which is the next result.
+
+### 4. P, PI, PD, PID, LQR and MPC: what each step adds
+
+![Controller analysis](docs/figures/controller_analysis.png)
+
+Seven controllers, one motor. Each starts upright and moves to a tilted target.
+
+| Controller | Error at 15 deg | Settles in | Error if the rod is 10% heavier | Steepest target without a fall | What it adds |
+|---|---|---|---|---|---|
+| P | falls | | falls | 7 deg | reacts to the error |
+| PI | falls | | falls | none | memory, but no damping |
+| PD | 13.8 deg | never | 16.4 deg | 19 deg | damping |
+| PD + gravity | 0.0 deg | 0.97 s | 0.8 deg | 30 deg | the model's holding torque |
+| PID | 0.0 deg | 4.6 s | falls | 17 deg | learns the holding torque, but swings far past the target first |
+| LQR | 0.0 deg | 0.76 s | 0.2 deg | 33 deg | gains chosen by minimizing a cost |
+| MPC | 0.0 deg | 0.76 s | 0.3 deg | 37 deg | the motor limit, known in advance |
+
+LQR and MPC use the same model and the same cost, and below the motor limit they behave the same. Near it, LQR asks for torque the motor does not have, brakes slightly too late and cannot stop. MPC plans within the limit.
+
+**Is LQR just tuned badly?** Partly. A slower LQR also reaches 37 deg, but it gives up speed. MPC does not have to choose:
+
+| Tuning | LQR settles in | LQR steepest | MPC settles in | MPC steepest |
+|---|---|---|---|---|
+| Fast | 0.58 s | 19 deg | 0.34 s | 37 deg |
+| Default | 0.76 s | 33 deg | 0.76 s | 37 deg |
+| Slow | 1.98 s | 37 deg | 1.98 s | 37 deg |
 
 ## Limitations
 
 - Simulation only. MuJoCo is an independent check of the equations, not of a real rod.
 - Sensors are perfect: no noise, delay or quantization.
+- PD + gravity, LQR and MPC all rely on the model. With a 10% heavier rod they miss by 0.2 to 0.8 deg, and none of them corrects it.
+- P, PI, PD and PID share one hand-picked set of gains. Other gains would change their numbers.
 - The motor is an ideal torque source with a limit. It has no electrical dynamics, gearbox or heating.
 - The recovery limit is derived for a tilt about one hinge. Diagonal tilts can recover from further, because both motors help.
 
@@ -70,6 +99,7 @@ python scripts/check_predictions.py
 | `scripts/free_fall_vs_mujoco.py` | Figure 1 |
 | `scripts/controller_comparison.py` | Figure 2 |
 | `scripts/recovery_limit.py` | Figure 3 |
+| `scripts/controller_analysis.py` | Figure 4 and both controller tables |
 | `scripts/make_3d_animation.py` | 3D animation at the top |
 | `scripts/make_animation.py` | PI, PD and PID animation |
 
