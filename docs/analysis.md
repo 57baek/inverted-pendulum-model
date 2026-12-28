@@ -26,15 +26,15 @@ $$\omega = (\dot q_1 \cos q_2, \ \dot q_2, \ \dot q_1 \sin q_2)$$
 
 **Energies.** The pivot is fixed, so all kinetic energy is rotation about it:
 
-$$T = \tfrac{1}{2}\left(M_{11}\,\dot q_1^2 + I_p\,\dot q_2^2\right), \qquad M_{11} = I_p \cos^2 q_2 + I_{zz} \sin^2 q_2$$
+$$T = \tfrac{1}{2}\left(M_{11}\thinspace \dot q_1^2 + I_p\thinspace \dot q_2^2\right), \qquad M_{11} = I_p \cos^2 q_2 + I_{zz} \sin^2 q_2$$
 
 $$U = U_0 \cos q_1 \cos q_2$$
 
 **Euler-Lagrange.** Apply $\frac{d}{dt}\frac{\partial T}{\partial \dot q_i} - \frac{\partial T}{\partial q_i} + \frac{\partial U}{\partial q_i} = \tau_i$. Because $M_{11}$ depends on $q_2$, its derivative $\partial M_{11}/\partial q_2 = (I_{zz} - I_p)\sin 2q_2$ creates the velocity terms:
 
-$$M_{11}\ddot q_1 + (I_{zz} - I_p)\sin(2q_2)\,\dot q_1 \dot q_2 - U_0 \sin q_1 \cos q_2 = \tau_1$$
+$$M_{11}\ddot q_1 + (I_{zz} - I_p)\sin(2q_2)\thinspace \dot q_1 \dot q_2 - U_0 \sin q_1 \cos q_2 = \tau_1$$
 
-$$I_p\ddot q_2 - \tfrac{1}{2}(I_{zz} - I_p)\sin(2q_2)\,\dot q_1^2 - U_0 \cos q_1 \sin q_2 = \tau_2$$
+$$I_p\ddot q_2 - \tfrac{1}{2}(I_{zz} - I_p)\sin(2q_2)\thinspace \dot q_1^2 - U_0 \cos q_1 \sin q_2 = \tau_2$$
 
 The torque is $\tau = u - b\dot q - c\tanh(\dot q/\varepsilon)$. The $\tanh$ replaces the jump in Coulomb friction so that RK4 sees a smooth function.
 
@@ -44,7 +44,7 @@ The torque is $\tau = u - b\dot q - c\tanh(\dot q/\varepsilon)$. The $\tanh$ rep
 
 Near upright, $\sin q \approx q$ and the velocity terms are second order, so each hinge obeys
 
-$$I_p \ddot q = U_0\, q$$
+$$I_p \ddot q = U_0\thinspace q$$
 
 Try $q = e^{st}$: $s = \pm\Omega$ with
 
@@ -71,13 +71,13 @@ Two ways to remove it:
 
 ## 4. How much integral gain is too much?
 
-Add $-k_i \int (q - q^\ast)\,dt$ and linearize at the target, with $k = k_p - U_0 \cos q^\ast$ (the net stiffness: motor minus gravity):
+Add $-k_i \int (q - q^\ast)\thinspace dt$ and linearize at the target, with $k = k_p - U_0 \cos q^\ast$ (the net stiffness: motor minus gravity):
 
-$$I_p s^3 + (k_d + b) s^2 + k\, s + k_i = 0$$
+$$I_p s^3 + (k_d + b) s^2 + k\thinspace s + k_i = 0$$
 
 The Routh-Hurwitz condition for a cubic says all roots are stable when all coefficients are positive and the product of the middle two exceeds the product of the outer two:
 
-$$0 < k_i < \frac{(k_d + b)\,k}{I_p} = 38.9 \text{ N·m/(rad·s)}$$
+$$0 < k_i < \frac{(k_d + b)\thinspace k}{I_p} = 38.9 \text{ N·m/(rad·s)}$$
 
 It also explains why PI fails: with $k_d = 0$ only the small joint damping is left, and the limit drops to 0.61.
 
@@ -91,7 +91,7 @@ The formulas above ignore the 3 N·m limit. On one hinge, the best any controlle
 
 $$q_c = \arcsin(u_{max}/U_0) = 37.7 \text{ deg}$$
 
-Beyond $q_c$ gravity wins from rest, whatever the controller. For a rod that is already moving, constant torque conserves $\tfrac{1}{2} I_p \dot q^2 + U_0\cos q + u_{max}\, q$, which gives the whole boundary between "recovers" and "falls".
+Beyond $q_c$ gravity wins from rest, whatever the controller. For a rod that is already moving, constant torque conserves $\tfrac{1}{2} I_p \dot q^2 + U_0\cos q + u_{max}\thinspace q$, which gives the whole boundary between "recovers" and "falls".
 
 **Check.** PD and LQR both reach this boundary to within 0.1 deg in simulation. LQR recovers faster (1.05 s against 1.46 s from 30 deg), but not from further. To recover from larger tilts, change the motor, not the controller.
 
@@ -129,7 +129,7 @@ Holding 35 deg takes $U_0 \sin 35° = 2.81$ N·m. The motor has 3, so only 0.19 
 
 LQR's gains assume any torque is available, so it starts braking slightly too late. It reaches 35 deg still moving at 0.61 rad/s, which is $\tfrac12 I_p\dot q^2 = 0.062$ J. Between 35 and 37.7 deg, full torque can absorb only
 
-$$U_0(\cos q_c - \cos 35°) + 3\,(q_c - 35°) = 0.0044 \text{ J}$$
+$$U_0(\cos q_c - \cos 35°) + 3\thinspace (q_c - 35°) = 0.0044 \text{ J}$$
 
 so the fall is certain by then. MPC sees in advance that braking will be weak. It brakes a little earlier and arrives at 35 deg with almost no speed.
 

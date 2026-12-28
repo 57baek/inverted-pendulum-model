@@ -111,3 +111,9 @@ scripts/                 one script per result, shared style in figstyle.py
 tests/                   equations, MuJoCo match, energy, predictions
 docs/                    analysis and figures
 ```
+
+## Related
+
+- [actuator-model](https://github.com/57baek/actuator-model): a motor and gearbox model, calibrated from noisy data
+- [motor-aware-motion-planning](https://github.com/57baek/motor-aware-motion-planning): RRT and trajectory optimization within real motor limits
+- [pendulum-ros2-flight-recorder](https://github.com/57baek/pendulum-ros2-flight-recorder): the rod in ROS 2, with sensor faults found from the log alone
