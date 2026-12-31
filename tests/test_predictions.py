@@ -7,7 +7,7 @@ from inverted_pendulum.control import (PIDController, gravity_compensated_pd, pd
 from inverted_pendulum.linearize import closed_loop_matrix, find_equilibrium
 from inverted_pendulum.lqr import lqr_controller
 from inverted_pendulum.mujoco_model import MujocoPendulum
-from inverted_pendulum.params import DAMPED, FRICTIONLESS, TIME_STEP
+from inverted_pendulum.params import DAMPED, FRICTIONLESS, TIME_STEP, PendulumParams
 from inverted_pendulum.simulate import simulate
 
 KP, KD = 9.81, 2.52  # N*m/rad, N*m*s/rad
@@ -47,6 +47,24 @@ def test_pid_reaches_target():
     pid = PIDController(KP, 10.0, KD, TARGET, TIME_STEP, LIMIT)
     run = simulate(np.zeros(2), 15000, DAMPED, controller=pid)
     assert np.allclose(run["angles"][-1], TARGET, atol=1e-3)
+
+
+@pytest.mark.parametrize("mass", [1.0, 1.1])
+def test_pid_with_gravity_compensation_corrects_a_wrong_mass(mass):
+    # the model says 1 kg. Plain PID falls when the rod is 10% heavier
+    rod = PendulumParams(mass=mass, viscous_damping=DAMPED.viscous_damping)
+    pid = PIDController(KP, 10.0, KD, TARGET, TIME_STEP, LIMIT, feedforward=DAMPED)
+    run = simulate(np.zeros(2), 15000, rod, controller=pid)
+    assert np.allclose(run["angles"][-1], TARGET, atol=1e-3)
+
+
+@pytest.mark.parametrize("feedforward, missing", [(None, U0 * np.sin(TARGET[0])), (DAMPED, 0.0)])
+def test_net_overshoot_area_is_missing_torque_over_ki(feedforward, missing):
+    # at rest on the target the integral alone supplies the missing torque: ki z = missing
+    pid = PIDController(KP, 10.0, KD, TARGET, TIME_STEP, LIMIT, feedforward=feedforward)
+    run = simulate(np.zeros(2), 20000, DAMPED, controller=pid)
+    area = np.sum(run["angles"][:, 0] - TARGET[0]) * TIME_STEP  # rad*s
+    assert area == pytest.approx(missing / 10.0, abs=5e-4)
 
 
 @pytest.mark.parametrize("fraction, stable", [(0.95, True), (1.05, False)])

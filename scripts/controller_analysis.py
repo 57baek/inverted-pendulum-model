@@ -41,6 +41,7 @@ CONTROLLERS = {
     "PD": (lambda q: pd_controller(KP, KD, q), PALETTE["accent"]),
     "PD + gravity": (lambda q: gravity_compensated_pd(KP, KD, q, ROD), PALETTE["secondary"]),
     "PID": (lambda q: PIDController(KP, KI, KD, q, TIME_STEP, LIMIT), PALETTE["primary"]),
+    "PID + gravity": (lambda q: PIDController(KP, KI, KD, q, TIME_STEP, LIMIT, feedforward=ROD), "#8fb3e6"),
     "LQR": (lambda q: lqr_controller(q, ROD), PALETTE["tertiary"]),
     "MPC": (lambda q: MPCController(q, ROD), PALETTE["dark"]),
 }
@@ -74,7 +75,7 @@ def steepest_target(make_controller):
 
 # ---------------------------------------------------------------------------
 # STEP 2: hold 15 deg, with the right model and with a rod 10% heavier than the model
-# What we have: all seven controllers
+# What we have: all eight controllers
 # What we want: final error, overshoot and settling time (to within 0.5 deg)
 # Why: the heavier rod shows who depends on the model being right
 # ---------------------------------------------------------------------------
@@ -91,6 +92,11 @@ for name, (make, _) in CONTROLLERS.items():
     settled = f"{settling_time(run):.2f}" if settling_time(run) else "never"
     overshoot = max(angle.max() - 15.0, 0.0)  # deg
     print(f"{name:<14}{angle[-1] - 15.0:>12.2f}{overshoot:>17.1f}{settled:>13}{heavy_text:>18}")
+
+# the integral must end at (missing holding torque) / ki, and that fixes the net overshoot area
+for name, missing in [("PID", ROD.gravity_energy_scale * np.sin(np.radians(15.0))), ("PID + gravity", 0.0)]:
+    area = np.sum(np.degrees(move_to(CONTROLLERS[name][0], 15.0, seconds=20.0)["angles"][:, 0]) - 15.0) * TIME_STEP
+    print(f"net overshoot area, {name}: predicted {np.degrees(missing / KI):.2f}, simulated {area:.2f} deg*s")
 
 # ---------------------------------------------------------------------------
 # STEP 3: the steepest target each controller can move to
@@ -121,7 +127,7 @@ for label, angle_scale in [("fast (0.03 rad)", 0.03), ("default (0.1 rad)", 0.1)
 
 # ---------------------------------------------------------------------------
 # STEP 5: figure
-# What we have: a 35 deg move with LQR and MPC, and the steepest target of all seven
+# What we have: a 35 deg move with LQR and MPC, and the steepest target of all eight
 # What we want: left, the moment where LQR and MPC separate; right, the ranking
 # Why: LQR and MPC have the same model and cost, so the gap is the value of knowing the limit
 # ---------------------------------------------------------------------------
@@ -157,11 +163,11 @@ for i, name in enumerate(names):
                  fontsize=TEXT_FS, color=PALETTE["dark"],
                  bbox=dict(facecolor="white", edgecolor="none", pad=1.5), zorder=4)
 ax_bars.axvline(physical_limit, color=PALETTE["ref"], ls="--", lw=REF_LW, alpha=0.9, zorder=2)
-ax_bars.text(physical_limit - 0.6, 6.62, "motor limit 37.7", color=PALETTE["ref"], fontsize=TEXT_FS,
+ax_bars.text(physical_limit - 0.6, len(names) - 0.38, "motor limit 37.7", color=PALETTE["ref"], fontsize=TEXT_FS,
              ha="right")
 ax_bars.set_yticks(range(len(names)), [n.replace(" + ", " +\n") for n in names])
 ax_bars.set_xlim(0, 45)
-ax_bars.set_ylim(-0.6, 7.1)
+ax_bars.set_ylim(-0.6, len(names) + 0.1)
 style_axes(ax_bars, "Steepest target without a fall", "Target (deg)")
 fig.tight_layout()
 
