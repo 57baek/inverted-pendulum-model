@@ -106,8 +106,21 @@ All of them see the same error $e = q - q^\ast$ on the same rod. Linearized at t
 | PD | $-k_p e - k_d\dot q$ | $I_p s^2 + (k_d + b) s + k$ | stable, but no holding torque without an error (section 3) |
 | PD + gravity | $g(q) - k_p e - k_d\dot q$ | $I_p s^2 + (k_d + b) s + k_p$ | only as accurate as the model |
 | PID | $-k_p e - k_i\int e - k_d\dot q$ | section 4 | needs time to learn the holding torque |
+| PID + gravity | $g(q) - k_p e - k_i\int e - k_d\dot q$ | $I_p s^3 + (k_d + b) s^2 + k_p s + k_i$ | still overshoots a little |
 
 **PID overshoots by design here.** Its integral starts at zero, so at first it behaves like PD and heads for 28.8 deg. Only then does the integral pull it back to 15. That detour is why it falls for targets above 17 deg, and for a 10% heavier rod.
+
+**How much must it overshoot?** At rest on the target, $e = 0$ and $\dot q = 0$, so the integral alone holds the rod:
+
+$$k_i \int_0^\infty e\thinspace dt = U_0 \sin q^\ast \quad\Rightarrow\quad \int_0^\infty e\thinspace dt = \frac{U_0 \sin q^\ast}{k_i} = 7.27 \text{ deg·s}$$
+
+The area above the target must beat the area below it by this amount. No choice of $k_p$ or $k_d$ changes that.
+
+**Gravity compensation removes the reason.** Now $g(q)$ holds the rod, so the integral has to end at zero. The rod starts below the target, so it must still pass it for a while, but the two areas only need to cancel. The overshoot falls from 14.4 to 4.2 deg. If the real rod is 10% heavier, the integral supplies just the missing 10%.
+
+This assumes that the anti-windup rule never freezes the integral. That holds here, because the torque stays below 3 N·m for the whole move to 15 deg.
+
+**Check.** Net area in simulation: 7.29 deg·s for PID, 0.01 for PID + gravity.
 
 **LQR** chooses the gains instead of guessing them. With $x = (q - q^\ast, \dot q)$ and $v = u - u_{eq}$, it minimizes
 
